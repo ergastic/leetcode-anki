@@ -210,6 +210,11 @@ class LeetcodeData:
                       name
                       slug
                     }
+                    companyTags {
+                        name
+                        slug
+                    }
+                    similarQuestions
                     stats
                     hints
                 }
@@ -398,9 +403,124 @@ class LeetcodeData:
         data = self._get_problem_data(problem_slug)
         return data.title
 
-    async def category(self, problem_slug: str) -> float:
+    async def category(self, problem_slug: str) -> str:
         """
         Returns problem category title
         """
         data = self._get_problem_data(problem_slug)
         return data.category_title
+
+    async def hints(self, problem_slug: str) -> List[str]:
+        """
+        Returns problem hints as a list of strings
+        """
+        data = self._get_problem_data(problem_slug)
+        hints = data.hints or []
+        return hints if isinstance(hints, list) else []
+
+    async def companies(self, problem_slug: str) -> List[str]:
+        """
+        Returns list of companies that frequently ask this problem
+        Note: This data might not be available in the current API response
+        """
+        data = self._get_problem_data(problem_slug)
+        company_tags = data.company_tags or []
+        return [tag.name for tag in company_tags]
+
+    async def similar_problems(self, problem_slug: str) -> List[Dict[str, str]]:
+        """
+        Returns list of similar problems
+        """
+        data = self._get_problem_data(problem_slug)
+        similar_questions_json = data.similar_questions
+        if similar_questions_json:
+            return json.loads(similar_questions_json)
+        return []
+
+    async def data_structures(self, problem_slug: str) -> List[str]:
+        """
+        Returns primary data structures used in this problem
+        Extracted from topic tags
+        """
+        data = self._get_problem_data(problem_slug)
+        data_structure_keywords = {
+            'array', 'string', 'hash-table', 'linked-list', 'stack', 'queue',
+            'heap', 'tree', 'graph', 'trie', 'binary-search-tree', 'segment-tree',
+            'binary-indexed-tree', 'disjoint-set', 'matrix'
+        }
+        
+        data_structures = []
+        for tag in data.topic_tags:
+            if tag.slug in data_structure_keywords:
+                data_structures.append(tag.name)
+        return data_structures
+
+    async def algorithms(self, problem_slug: str) -> List[str]:
+        """
+        Returns primary algorithms/techniques used in this problem
+        Extracted from topic tags
+        """
+        data = self._get_problem_data(problem_slug)
+        algorithm_keywords = {
+            'two-pointers', 'sliding-window', 'binary-search', 'divide-and-conquer',
+            'dynamic-programming', 'greedy', 'backtracking', 'bit-manipulation',
+            'math', 'geometry', 'sorting', 'searching', 'recursion', 'memoization',
+            'breadth-first-search', 'depth-first-search', 'topological-sort',
+            'union-find', 'shortest-path', 'minimum-spanning-tree'
+        }
+        
+        algorithms = []
+        for tag in data.topic_tags:
+            if tag.slug in algorithm_keywords:
+                algorithms.append(tag.name)
+        return algorithms
+
+    async def complexity_estimate(self, problem_slug: str) -> Dict[str, str]:
+        """
+        Returns estimated time and space complexity based on problem difficulty and tags
+        This is a heuristic approach since exact complexity isn't provided by the API
+        """
+        data = self._get_problem_data(problem_slug)
+        difficulty = data.difficulty
+        
+        # Basic heuristic based on difficulty and common patterns
+        if difficulty == "Easy":
+            time_complexity = "O(n) or O(log n)"
+            space_complexity = "O(1) or O(n)"
+        elif difficulty == "Medium":
+            time_complexity = "O(n log n) or O(n²)"
+            space_complexity = "O(n) or O(n²)"
+        else:  # Hard
+            time_complexity = "O(n²) or O(2^n)"
+            space_complexity = "O(n) or O(n²)"
+            
+        return {
+            "time": time_complexity,
+            "space": space_complexity
+        }
+
+    async def acceptance_rate_percentage(self, problem_slug: str) -> float:
+        """
+        Returns acceptance rate as a percentage (0-100)
+        """
+        total = await self.submissions_total(problem_slug)
+        accepted = await self.submissions_accepted(problem_slug)
+        
+        if total == 0:
+            return 0.0
+            
+        return round((accepted / total) * 100, 2)
+
+    async def topic_tags_names(self, problem_slug: str) -> List[str]:
+        """
+        Returns list of topic tag names (not slugs)
+        """
+        data = self._get_problem_data(problem_slug)
+        return [tag.name for tag in data.topic_tags]
+
+    async def is_premium(self, problem_slug: str) -> bool:
+        """
+        Returns True if the problem is premium-only
+        """
+        data = self._get_problem_data(problem_slug)
+        return bool(data.is_paid_only)

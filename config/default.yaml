@@ -1,0 +1,11 @@
+default_filters:
+  difficulties: ["easy", "medium"]
+  premium_only: false
+
+custom_fields:
+  - "PersonalNotes"
+  - "SolutionApproach"
+
+rate_limit_delay: 2.0
+
+card_template: "enhanced"
